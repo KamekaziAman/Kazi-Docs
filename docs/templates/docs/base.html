@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    {% load static %}
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kazi_Docs</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2" />
+    <link rel="icon" type="image/png" href="{% static 'images/code.png' %}" />
+  </head>
+  <body>
+    <!-- Animated Background -->
+    <canvas id="waves"></canvas>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+      <div class="navbar-container">
+        <div class="navbar-brand">
+          <a href="{% url 'home' %}">Kazi_Docs</a>
+        </div>
+
+        <!-- Mobile-only sidebar toggle -->
+        <button
+          id="sidebarToggle"
+          class="sidebar-toggle"
+          aria-label="Toggle sidebar"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <div class="navbar-search">
+          <form
+            method="get"
+            action="{% url 'home' %}"
+            class="navbar-search-form"
+          >
+            <input
+              type="text"
+              name="q"
+              placeholder="Search commands..."
+              value="{{ request.GET.q }}"
+              class="navbar-search-input"
+            />
+            <button type="submit" class="navbar-search-button">Search</button>
+          </form>
+        </div>
+
+        <div class="navbar-menu">
+          <a href="{% url 'home' %}" class="navbar-link">Home</a>
+          <a href="{% url 'about' %}" class="navbar-link">About</a>
+          {% if user.is_authenticated %}
+          <a href="{% url 'logout' %}" class="navbar-link">Logout</a>
+          {% else %}
+          <a href="{% url 'login' %}" class="navbar-link">Login</a>
+          {% endif %}
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar">
+        <nav class="sidebar-nav">
+          <div class="sidebar-nav-content">
+            {% if user.is_authenticated %}
+            <a href="{% url 'command_create' %}" class="nav-item"
+              >Add Command</a
+            >
+            <div class="nav-divider"></div>
+            {% endif %}
+
+            <div class="nav-section-title">Categories</div>
+            {% for category in categories %}
+            <a
+              href="{% url 'home' %}?category={{ category.name }}"
+              class="nav-item nav-category"
+            >
+              {{ category.name }}
+            </a>
+            {% empty %}
+            <span class="nav-item nav-empty">No categories yet</span>
+            {% endfor %}
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+          <div class="message message-{{ message.tags }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+        {% endif %} {% block content %} {% endblock %}
+      </main>
+    </div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+      // Animated Terminal Waves Background
+      const canvas = document.getElementById("waves");
+      const ctx = canvas.getContext("2d");
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resize();
+      window.onresize = resize;
+
+      // minimal terminal colors
+      const colors = ["#00ff66", "#00ffaa", "#00ffe5"];
+
+      // wave settings
+      const lines = 40;
+      const amplitude = 40;
+      const speed = 0.002;
+      let t = 0;
+
+      // mouse position
+      let mouse = { x: null, y: null };
+      window.addEventListener("mousemove", (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+      });
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < lines; i++) {
+          let y = (canvas.height / lines) * i + 20;
+
+          let color = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = color;
+
+          for (let x = 0; x < canvas.width; x++) {
+            // smooth wave motion
+            let wave =
+              Math.sin(x * 0.01 + i * 0.3 + t) * amplitude +
+              Math.sin(x * 0.02 + t * 2) * (amplitude * 0.3);
+
+            // cursor interaction ripple
+            if (mouse.x && mouse.y) {
+              let dist = Math.hypot(x - mouse.x, y - mouse.y);
+              if (dist < 140) {
+                let force = (140 - dist) / 140;
+                wave += force * 25 * Math.sin(t * 6);
+              }
+            }
+
+            ctx.lineTo(x, y + wave);
+          }
+
+          ctx.stroke();
+        }
+
+        t += speed;
+        requestAnimationFrame(draw);
+      }
+
+      draw();
+    </script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

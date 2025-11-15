@@ -1,0 +1,122 @@
+{% extends 'docs/base.html' %} {% load static %} {% block title %}{{
+command.title }} - Windows Terminal Docs{% endblock %} {% block content %}
+<div class="command-detail">
+  <div class="command-header">
+    <h1>{{ command.title }}</h1>
+    {% if user.is_authenticated %}
+    <div class="command-actions">
+      <a href="{% url 'command_edit' command.slug %}" class="btn-secondary"
+        >Edit</a
+      >
+      <a href="{% url 'command_delete' command.slug %}" class="btn-danger"
+        >Delete</a
+      >
+    </div>
+    {% endif %}
+  </div>
+
+  {% if command.category %}
+  <div class="command-meta">
+    <span class="command-category">{{ command.category.name }}</span>
+  </div>
+  {% endif %}
+
+  <div class="command-description">
+    <p>{{ command.description|linebreaks }}</p>
+  </div>
+
+  <div class="command-groups">
+    {% for group in command.command_groups.all %}
+    <div class="command-box" id="command-group-{{ forloop.counter }}">
+      <div class="command-box-header">
+        <span class="command-box-label">{{ group.caption }}</span>
+        <button
+          class="copy-button"
+          onclick="copyCommand('{{ group.command_text|escapejs }}', {{ forloop.counter }})"
+        >
+          <span class="copy-icon">📋</span>
+          <span class="copy-text">Copy</span>
+        </button>
+      </div>
+      {% if group.paragraph %}
+      <div class="command-box-description">
+        <p>{{ group.paragraph|linebreaks }}</p>
+      </div>
+      {% endif %}
+      <div class="command-box-content">
+        <code>{{ group.command_text }}</code>
+      </div>
+    </div>
+    {% empty %}
+    <div class="command-box">
+      <div class="command-box-header">
+        <span class="command-box-label">Command</span>
+        <button
+          class="copy-button"
+          onclick="copyCommand('{{ command.command|escapejs }}', 1)"
+        >
+          <span class="copy-icon">📋</span>
+          <span class="copy-text">Copy</span>
+        </button>
+      </div>
+      <div class="command-box-content">
+        <code>{{ command.command }}</code>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="command-footer">
+    <a href="{% url 'home' %}" class="btn-back">← Back to Home</a>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  function copyCommand(text, groupId) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(function () {
+          showCopyFeedback(groupId);
+        })
+        .catch(function (err) {
+          console.error("Failed to copy:", err);
+          fallbackCopyTextToClipboard(text, groupId);
+        });
+    } else {
+      fallbackCopyTextToClipboard(text, groupId);
+    }
+  }
+
+  function fallbackCopyTextToClipboard(text, groupId) {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.left = "-999999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand("copy");
+      showCopyFeedback(groupId);
+    } catch (err) {
+      console.error("Fallback copy failed:", err);
+      alert("Failed to copy command. Please copy manually.");
+    }
+    document.body.removeChild(textArea);
+  }
+
+  function showCopyFeedback(groupId) {
+    const group = document.getElementById(`command-group-${groupId}`);
+    const btn = group.querySelector(".copy-button");
+    const copyText = btn.querySelector(".copy-text");
+    const originalText = copyText.textContent;
+    copyText.textContent = "Copied!";
+    btn.classList.add("copied");
+    setTimeout(function () {
+      copyText.textContent = originalText;
+      btn.classList.remove("copied");
+    }, 2000);
+  }
+</script>
+{% endblock %}

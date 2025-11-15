@@ -1,0 +1,58 @@
+{% extends 'docs/base.html' %} {% load static %} {% block title %}Home - Windows
+Terminal Docs{% endblock %} {% block content %}
+<div class="home-page">
+  {% if query %}
+  <div class="search-results">
+    <p>Search results for: <strong>"{{ query }}"</strong></p>
+    <a href="{% url 'home' %}" class="clear-search">Clear search</a>
+  </div>
+  {% endif %} {% if selected_category %}
+  <div class="filter-badge">
+    Category: {{ selected_category }}
+    <a href="{% url 'home' %}" class="filter-remove">×</a>
+  </div>
+  {% endif %}
+
+  <!-- Commands List -->
+  <div class="commands-grid">
+    {% for command in commands %}
+    <div
+      class="command-card"
+      role="link"
+      tabindex="0"
+      style="cursor: pointer"
+      onclick="window.location='{% url 'command_detail' command.slug %}'"
+      onkeydown="if(event.key==='Enter'){ window.location='{% url 'command_detail' command.slug %}'; }"
+      aria-label="View {{ command.title }} details"
+    >
+      <h2 class="command-title">
+        <a href="{% url 'command_detail' command.slug %}"
+          >{{ command.title }}</a
+        >
+      </h2>
+      {% if command.category %}
+      <span class="command-category">{{ command.category.name }}</span>
+      {% endif %}
+      <p class="command-description">
+        {{ command.description|truncatewords:20 }}
+      </p>
+      <div class="command-preview">
+        <code>{{ command.command }}</code>
+      </div>
+      <a href="{% url 'command_detail' command.slug %}" class="command-link">
+        View Details →
+      </a>
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      <p>No commands found.</p>
+      {% if user.is_authenticated %}
+      <a href="{% url 'command_create' %}" class="btn-primary"
+        >Add First Command</a
+      >
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

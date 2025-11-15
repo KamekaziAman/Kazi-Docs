@@ -1,0 +1,144 @@
+{% extends 'docs/base.html' %}
+{% load static %}
+
+{% block title %}{{ action }} Command - Windows Terminal Docs{% endblock %}
+
+{% block content %}
+{% if action == "Create" %}
+<div class="form-page create-page">
+{% else %}
+<div class="form-page">
+{% endif %}
+    {% if action == "Create" %}
+    <div class="form-container create-form-container">
+    {% else %}
+    <div class="form-container">
+    {% endif %}
+        <h1>{{ action }} Command</h1>
+        
+        <form method="post" class="command-form">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label for="title">Title</label>
+                <input type="text" id="title" name="title" value="{% if command %}{{ command.title }}{% endif %}" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="slug">Slug</label>
+                <input type="text" id="slug" name="slug" value="{% if command %}{{ command.slug }}{% endif %}" required>
+                <small>URL-friendly version (e.g., "list-files" for "List Files")</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="5" required>{% if command %}{{ command.description }}{% endif %}</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category">
+                    <option value="">None</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if command and command.category.id == category.id %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group category-controls">
+                <input type="text" id="new-category-name" placeholder="New category name">
+                <button type="button" id="create-category-btn" class="btn-add-command">Create Category</button>
+                <button type="button" id="delete-category-btn" class="btn-remove-command">Delete Selected</button>
+                <small class="category-help">You can create a new category here or delete the selected one (delete allowed only if unused).</small>
+            </div>
+
+            <div id="command-groups">
+                <h3>Commands 
+                    <button type="button" class="btn-add-command" id="add-command-group">
+                        <span>+</span> Add Command
+                    </button>
+                </h3>
+                
+                <div class="command-groups-container">
+                    <!-- Template for new command groups -->
+                    <template id="command-group-template">
+                        <div class="command-group" data-index="__INDEX__">
+                            <div class="command-group-header">
+                                <span class="group-number">#__INDEX__</span>
+                                <button type="button" class="btn-remove-command" onclick="removeCommandGroup(this)">
+                                    <span>×</span> Remove
+                                </button>
+                            </div>
+                            <div class="form-group">
+                                <label for="caption__INDEX__">Command Caption</label>
+                                <input type="text" id="caption__INDEX__" name="command_groups[__INDEX__][caption]" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="paragraph__INDEX__">Paragraph (optional)</label>
+                                <textarea id="paragraph__INDEX__" name="command_groups[__INDEX__][paragraph]" rows="3"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="command__INDEX__">Command</label>
+                                <input type="text" id="command__INDEX__" name="command_groups[__INDEX__][command]" required>
+                            </div>
+                        </div>
+                    </template>
+
+                    {% if command and command.command_groups.all %}
+                        {% for group in command.command_groups.all %}
+                            <div class="command-group" data-index="{{ forloop.counter0 }}">
+                                <div class="command-group-header">
+                                    <span class="group-number">#{{ forloop.counter }}</span>
+                                    {% if not forloop.first %}
+                                        <button type="button" class="btn-remove-command" onclick="removeCommandGroup(this)">
+                                            <span>×</span> Remove
+                                        </button>
+                                    {% endif %}
+                                </div>
+                                <div class="form-group">
+                                    <label for="caption{{ forloop.counter0 }}">Command Caption</label>
+                                    <input type="text" id="caption{{ forloop.counter0 }}" name="command_groups[{{ forloop.counter0 }}][caption]" value="{{ group.caption }}" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="paragraph{{ forloop.counter0 }}">Paragraph (optional)</label>
+                                    <textarea id="paragraph{{ forloop.counter0 }}" name="command_groups[{{ forloop.counter0 }}][paragraph]" rows="3">{{ group.paragraph }}</textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label for="command{{ forloop.counter0 }}">Command</label>
+                                    <input type="text" id="command{{ forloop.counter0 }}" name="command_groups[{{ forloop.counter0 }}][command]" value="{{ group.command_text }}" required>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <!-- Initial command group -->
+                        <div class="command-group" data-index="0">
+                            <div class="command-group-header">
+                                <span class="group-number">#1</span>
+                            </div>
+                            <div class="form-group">
+                                <label for="caption0">Command Caption</label>
+                                <input type="text" id="caption0" name="command_groups[0][caption]" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="paragraph0">Paragraph (optional)</label>
+                                <textarea id="paragraph0" name="command_groups[0][paragraph]" rows="3"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="command0">Command</label>
+                                <input type="text" id="command0" name="command_groups[0][command]" required>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">Save</button>
+                <a href="{% if command %}{% url 'command_detail' command.slug %}{% else %}{% url 'home' %}{% endif %}" class="btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+

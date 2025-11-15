@@ -1,0 +1,23 @@
+{% extends 'docs/base.html' %}
+{% load static %}
+
+{% block title %}Delete Command - Windows Terminal Docs{% endblock %}
+
+{% block content %}
+<div class="delete-page">
+    <div class="delete-container">
+        <h1>Delete Command</h1>
+        <p>Are you sure you want to delete "<strong>{{ command.title }}</strong>"?</p>
+        <p class="warning-text">This action cannot be undone.</p>
+        
+        <form method="post" class="delete-form">
+            {% csrf_token %}
+            <div class="form-actions">
+                <button type="submit" class="btn-danger">Delete</button>
+                <a href="{% url 'command_detail' command.slug %}" class="btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
